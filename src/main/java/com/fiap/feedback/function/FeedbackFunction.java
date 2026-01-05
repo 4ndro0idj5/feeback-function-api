@@ -1,20 +1,24 @@
 package com.fiap.feedback.function;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fiap.feedback.domain.Feedback;
+import com.fiap.feedback.dto.FeedbackDTO;
+import com.fiap.feedback.dto.FeedbackInputDTO;
 import com.fiap.feedback.service.FeedbackService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.microsoft.azure.functions.*;
 import com.microsoft.azure.functions.annotation.*;
 import jakarta.inject.Inject;
 
-import java.util.Optional;
+
 
 public class FeedbackFunction {
 
     @Inject
     FeedbackService service;
 
-    private final ObjectMapper mapper = new ObjectMapper();
+    private final ObjectMapper mapper = new ObjectMapper()
+            .findAndRegisterModules();
 
     @FunctionName("feedback")
     public HttpResponseMessage run(
@@ -23,7 +27,7 @@ public class FeedbackFunction {
                     methods = {HttpMethod.POST},
                     authLevel = AuthorizationLevel.ANONYMOUS
             )
-            HttpRequestMessage<Optional<Feedback>> request,
+            HttpRequestMessage<String> request,
 
             @QueueOutput(
                     name = "outputQueue",
@@ -33,25 +37,44 @@ public class FeedbackFunction {
             OutputBinding<String> output,
 
             final ExecutionContext context
-    ) {
+    ) throws JsonProcessingException {
 
-        Feedback feedback = request.getBody().orElse(null);
+        FeedbackInputDTO input =
+                mapper.readValue(request.getBody(), FeedbackInputDTO.class);
 
-        if (feedback == null) {
-            return request.createResponseBuilder(HttpStatus.BAD_REQUEST)
-                    .body("Payload inválido")
-                    .build();
-        }
+        Feedback feedback = new Feedback();
+        feedback.setAluno(input.aluno());
+        feedback.setNota(input.nota());
+        feedback.setComentario(input.comentario());
+        feedback.setUrgente(input.urgente());
+
 
         try {
             // 1️⃣ Persiste no banco
             Feedback salvo = service.salvar(feedback);
-            context.getLogger().info("💾 Feedback salvo para o aluno: " + salvo.getAluno());
+            context.getLogger().info(
+                    "💾 Feedback salvo para o aluno: "
+                            + salvo.getAluno()
+                            + " em "
+                            + salvo.getCriadoEm()
+            );
 
-            // 2️⃣ Se for urgente, envia para a fila
+
+
             if (salvo.isUrgente()) {
-                output.setValue(mapper.writeValueAsString(salvo));
-                context.getLogger().info("🚨 Feedback urgente enviado para fila (aluno: " + salvo.getAluno() + ")");
+
+                FeedbackDTO event =
+                        new FeedbackDTO(
+                                salvo.getAluno(),
+                                salvo.getComentario(),
+                                salvo.getCriadoEm()
+                        );
+
+                output.setValue(mapper.writeValueAsString(event));
+
+                context.getLogger().info(
+                        "🚨 Evento de feedback urgente publicado (aluno: " + salvo.getAluno() + ")"
+                );
             }
 
         } catch (Exception e) {
@@ -67,4 +90,3 @@ public class FeedbackFunction {
                 .build();
     }
 }
-

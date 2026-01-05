@@ -11,9 +11,7 @@ public class FeedbackService {
     @Transactional
     public Feedback salvar(Feedback feedback) {
 
-        // 1️⃣ Persiste no banco
         feedback.persist();
-        System.out.println("💾 Feedback salvo para o aluno: " + feedback.getAluno());
         return feedback;
 
     }

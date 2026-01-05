@@ -1,78 +1,128 @@
-# feedback-api
+# 📡 Sistema de Feedback Serverless
 
-This project uses Quarkus, the Supersonic Subatomic Java Framework.
+Sistema desenvolvido com o objetivo de coletar e processar avaliações acadêmicas de forma automatizada, escalável e com baixo acoplamento, utilizando arquitetura serverless na plataforma Microsoft Azure. A aplicação foi implementada em **Java 21** com o framework **Quarkus** e utiliza serviços em nuvem no modelo **Platform as a Service (PaaS)**.
 
-If you want to learn more about Quarkus, please visit its website: <https://quarkus.io/>.
+---
 
-## Running the application in dev mode
+## 📘 1. Descrição Geral
 
-You can run your application in dev mode that enables live coding using:
+O sistema permite o envio de feedbacks sobre cursos acadêmicos, registrando-os em um banco de dados PostgreSQL gerenciado. Caso o feedback seja marcado como *urgente*, ele é encaminhado para uma fila de mensagens e dispara automaticamente uma notificação por e-mail. Além disso, o sistema executa semanalmente uma rotina de análise que consolida indicadores estatísticos dos feedbacks registrados.
 
-```shell script
-./mvnw quarkus:dev
-```
+---
 
-> **_NOTE:_**  Quarkus now ships with a Dev UI, which is available in dev mode only at <http://localhost:8080/q/dev/>.
+## 🏗 2. Arquitetura da Aplicação
 
-## Packaging and running the application
+A solução é composta pelos seguintes serviços principais na Azure:
 
-The application can be packaged using:
+- ⚙ **Azure Functions** — execução das funções serverless
+- 🗄 **Azure Database for PostgreSQL** — persistência dos dados
+- 📩 **Azure Storage Queue** — processamento assíncrono de feedbacks urgentes
+- ✉ **Azure Communication Services** — envio de notificações por e-mail
+- 🔍 **Application Insights** — monitoramento e telemetria
+- 📦 **Resource Group dedicado** — organização e governança dos recursos
 
-```shell script
-./mvnw package
-```
+A arquitetura foi planejada com foco em:
 
-It produces the `quarkus-run.jar` file in the `target/quarkus-app/` directory.
-Be aware that it’s not an _über-jar_ as the dependencies are copied into the `target/quarkus-app/lib/` directory.
+✔ escalabilidade automática  
+✔ baixo custo operacional  
+✔ isolamento de recursos  
+✔ rastreabilidade e governança
 
-The application is now runnable using `java -jar target/quarkus-app/quarkus-run.jar`.
+---
 
-If you want to build an _über-jar_, execute the following command:
+## ☁ 3. Implantação em Nuvem
 
-```shell script
-./mvnw package -Dquarkus.package.jar.type=uber-jar
-```
+O processo de deploy consiste em:
 
-The application, packaged as an _über-jar_, is now runnable using `java -jar target/*-runner.jar`.
+1. Criação de um **Resource Group** no Azure
+2. Provisionamento do **Function App (Java 21 + Quarkus)**
+3. Configuração do **PostgreSQL gerenciado**
+4. Criação da fila `feedback-urgente` no **Storage Queue**
+5. Ativação do **Azure Communication Services**
+6. Definição das variáveis de ambiente (credenciais e conexões)
+7. Publicação do pacote via **Maven + Azure Functions Plugin**
 
-## Creating a native executable
+O uso de serviços PaaS elimina a necessidade de gerenciamento de servidores, garantindo **alta disponibilidade e elasticidade automática**.
 
-You can create a native executable using:
+---
 
-```shell script
-./mvnw package -Dnative
-```
+## 🔎 4. Monitoramento
 
-Or, if you don't have GraalVM installed, you can run the native executable build in a container using:
+O monitoramento operacional é realizado com **Application Insights**, permitindo:
 
-```shell script
-./mvnw package -Dnative -Dquarkus.native.container-build=true
-```
+📊 análise de desempenho  
+⚠ identificação de falhas  
+📡 rastreamento de requisições  
+📁 auditoria de logs  
+📈 métricas em tempo real
 
-You can then execute your native executable with: `./target/feedback-api-1.0.0-SNAPSHOT-runner`
+Além disso, os serviços associados (banco, filas e infraestrutura serverless) também fornecem métricas nativas via Azure Portal, possibilitando avaliação contínua da saúde da aplicação.
 
-If you want to learn more about building native executables, please consult <https://quarkus.io/guides/maven-tooling>.
+Esse mecanismo de telemetria contribui para:
 
-## Related Guides
+✔ governança técnica  
+✔ prevenção de incidentes  
+✔ melhoria contínua  
+✔ confiabilidade do ambiente
 
-- Hibernate ORM with Panache ([guide](https://quarkus.io/guides/hibernate-orm-panache)): Simplify your persistence code for Hibernate ORM via the active record or the repository pattern
-- REST Jackson ([guide](https://quarkus.io/guides/rest#json-serialisation)): Jackson serialization support for Quarkus REST. This extension is not compatible with the quarkus-resteasy extension, or any of the extensions that depend on it
-- Azure Functions ([guide](https://quarkus.io/guides/azure-functions)): Write Microsoft Azure functions
-- JDBC Driver - PostgreSQL ([guide](https://quarkus.io/guides/datasource)): Connect to the PostgreSQL database via JDBC
+---
 
-## Provided Code
+## 🧩 5. Funções Serverless
 
-### Hibernate ORM
+A solução inclui três funções principais:
 
-Create your first JPA entity
+### 🔹 Feedback Function — *(HTTP Trigger)*
+Recebe o feedback enviado pelo usuário, registra no banco de dados e, caso marcado como urgente, publica a mensagem na fila de processamento.
 
-[Related guide section...](https://quarkus.io/guides/hibernate-orm)
+### 🔹 Notification Function — *(Queue Trigger)*
+Processa mensagens da fila `feedback-urgente` e envia automaticamente um e-mail de alerta.
 
-[Related Hibernate with Panache section...](https://quarkus.io/guides/hibernate-orm-panache)
+### 🔹 Weekly Report Function — *(Timer Trigger)*
+Executa semanalmente uma consolidação estatística dos feedbacks armazenados.
+
+---
+
+## 🛠 Tecnologias Utilizadas
+
+- Java 21
+- Quarkus
+- Azure Functions
+- Azure PostgreSQL
+- Azure Storage Queue
+- Azure Communication Services
+- Application Insights
+- Maven
+
+---
+
+## 🎯 Objetivo do Projeto
+
+Este projeto foi desenvolvido com finalidade **acadêmica**, demonstrando:
+
+✔ aplicação prática de arquitetura serverless  
+✔ uso de serviços gerenciados em nuvem  
+✔ boas práticas de escalabilidade e desacoplamento  
+✔ automação de processamento assíncrono
+
+---
+
+## 📽 Vídeo Demonstrativo
+
+🔗 *https://youtu.be/b8CDv5W4U88?si=_6j9s69xFbIT9H94*
+
+---
+
+## 📚 Autor
+
+**Anderson L. Argollo**  
+Projeto desenvolvido para avaliação em curso de pós-graduação.
+
+---
+
+## 📄 Licença
+
+Este projeto pode ser utilizado para fins acadêmicos e de estudo.
+
+---
 
 
-### REST
-
-Easily start your REST Web Services
-
-[Related guide section...](https://quarkus.io/guides/getting-started-reactive#reactive-jax-rs-resources)
